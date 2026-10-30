@@ -37,6 +37,21 @@ from TTS.api import TTS
     help='WhisperX compute type: "int8", "float16", "float32". int8 uses least VRAM.',
 )
 @click.option(
+    "--model-name",
+    default=None,
+    help='WhisperX ASR model: built-in name (e.g. "large-v2", "large-v3-turbo") or HF fine-tune id (e.g. "mikr/whisper-medium-czech-cv11").',
+)
+@click.option(
+    "--language",
+    default=None,
+    help='Force transcription language (e.g. "cs" for Czech). Omit to auto-detect.',
+)
+@click.option(
+    "--diarization-model",
+    default=None,
+    help='Pyannote diarization pipeline id (e.g. "pyannote/speaker-diarization-community-1"). Omit to use the whisperx default.',
+)
+@click.option(
     "--speakers-count",
     default=None,
     type=int,
@@ -81,6 +96,9 @@ def main(
     device,
     batch_size,
     compute_type,
+    model_name,
+    language,
+    diarization_model,
     speakers_count,
     einfra_apikey,
     einfra_baseurl,
@@ -113,6 +131,17 @@ def main(
         if compute_type is not None
         else app_config.transcription.compute_type
     )
+    model_name = (
+        model_name if model_name is not None else app_config.transcription.model_name
+    )
+    language = (
+        language if language is not None else app_config.transcription.language
+    )
+    diarization_model = (
+        diarization_model
+        if diarization_model is not None
+        else app_config.transcription.diarization_model
+    )
     speakers_count = (
         speakers_count
         if speakers_count is not None
@@ -141,7 +170,7 @@ def main(
     click.echo(f"Configuration loaded from: {config}")
     click.echo(f"Content description: {content_desc[:80]}...")
     click.echo(
-        f"Transcription device: {device} | batch_size: {batch_size} | compute_type: {compute_type} | speakers: {speakers_count}"
+        f"Transcription device: {device} | batch_size: {batch_size} | compute_type: {compute_type} | model: {model_name or 'large-v2'} | language: {language or 'auto'} | diarization: {diarization_model or 'whisperx default'} | speakers: {speakers_count}"
     )
     click.echo(
         f"Translation model: {translating_model} | temp: {temperature} | max_tokens: {max_tokens}"
@@ -171,6 +200,9 @@ def main(
         batch_size=batch_size,
         compute_type=compute_type,
         speakers_count=speakers_count,
+        model_name=model_name,
+        language=language,
+        diarization_model=diarization_model,
     )
 
     click.echo("\n>>> Final output of Phase 1 (Transcribe & Diarize):::")

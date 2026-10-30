@@ -9,6 +9,15 @@ class TranscriptionConfig(BaseModel):
     batch_size: int | None = None
     compute_type: str | None = None
     speakers_count: int | None = 2
+    # ASR model: whisperx built-in name (e.g. "large-v2", "large-v3-turbo")
+    # or a Hugging Face fine-tune id (e.g. "mikr/whisper-medium-czech-cv11").
+    # Note: HF checkpoints are auto-converted to CTranslate2 format on first load.
+    model_name: str | None = None
+    # Force transcription language (e.g. "cs" for Czech); None = auto-detect.
+    language: str | None = None
+    # Pyannote diarization pipeline id; None = whisperx default (3.1).
+    # Newer option: "pyannote/speaker-diarization-community-1" (gated, needs HF token).
+    diarization_model: str | None = None
 
 
 class TranslationConfig(BaseModel):

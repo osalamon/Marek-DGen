@@ -23,6 +23,9 @@ def transcribe_and_diarize(
 	batch_size: int | None = None,
 	compute_type: str | None = None,
 	speakers_count: int | None = None,
+	model_name: str | None = None,
+	language: str | None = None,
+	diarization_model: str | None = None,
 ):
 	audio_file = audio_file.strip()
 
@@ -39,7 +42,8 @@ def transcribe_and_diarize(
 	if compute_type is None:
 		compute_type = "int8"
 
-	model_name = "large-v2" # Automatic Speech Recognition (ASR) model, e.g. "base", "large-v2"
+	if model_name is None:
+		model_name = "large-v2" # Automatic Speech Recognition (ASR) model, e.g. "base", "large-v2", or a HF fine-tune id like "mikr/whisper-medium-czech-cv11"
 
 	print(f">>>1a) Loading standard WhisperX model on {device} (compute_type={compute_type})...")
 	model = whisperx.load_model(model_name, device, compute_type=compute_type)
@@ -47,8 +51,14 @@ def transcribe_and_diarize(
 	print(f">>>1b) Transcribing audio: {audio_file}...")
 	audio = whisperx.load_audio(audio_file)
 
+	# If the language is known (e.g. "cs" for Czech), force it so Whisper
+	# skips automatic language detection.
+	transcribe_kwargs = {"batch_size": batch_size}
+	if language is not None:
+		transcribe_kwargs["language"] = language
+
 	try:
-		result = model.transcribe(audio, batch_size=batch_size)
+		result = model.transcribe(audio, **transcribe_kwargs)
 	except RuntimeError as exc:
 		if "out of memory" in str(exc).lower() and device == "cuda":
 			print(f">>> CUDA out of memory during transcription: {exc}")
@@ -87,7 +97,13 @@ def transcribe_and_diarize(
 	del model_align
 
 	print(f">>>3. Assigning speaker labels (diarization)...")
-	diarize_model = DiarizationPipeline(use_auth_token=hf_token, device=device)
+	# Diarization is language-agnostic (acoustic speaker embeddings), so it
+	# works unchanged for Czech audio. A newer pipeline id (e.g.
+	# "pyannote/speaker-diarization-community-1") can be passed via config/CLI.
+	diarize_kwargs = {"use_auth_token": hf_token, "device": device}
+	if diarization_model is not None:
+		diarize_kwargs["model_name"] = diarization_model
+	diarize_model = DiarizationPipeline(**diarize_kwargs)
 	if speakers_count is not None:
 		diarize_segments = diarize_model(audio, min_speakers=speakers_count, max_speakers=speakers_count)
 	else:

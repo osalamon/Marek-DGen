@@ -70,7 +70,7 @@ def transcribe_and_diarize(
 			batch_size = 1
 			compute_type = "int8"
 			model = whisperx.load_model(model_name, device, compute_type=compute_type)
-			result = model.transcribe(audio, batch_size=batch_size)
+			result = model.transcribe(audio, **transcribe_kwargs)
 		else:
 			raise
 

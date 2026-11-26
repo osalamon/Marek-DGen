@@ -1,0 +1,159 @@
+Orientation.
+
+Welcome to this lesson about model fiches.
+
+You will learn what a model fiche records, why evaluation evidence must belong to an exact configuration, and how documented evidence differs from operational readiness. A concrete manhole detector example will show why population definitions and metric definitions matter. The lesson will end with a practical procedure for writing or reviewing a fiche.
+
+Section one. What is a model fiche?
+
+A model fiche is a versioned, evidence-backed record of a bounded machine learning model or system.
+
+Think of it as a combination of five things: an artifact manifest, an evaluation report, an operating envelope, a statement of permitted claims, and ownership.
+
+A model fiche is not a neural-network architecture. It is not a training technique, and it is not merely a project read-me file. The closest widely used machine learning term is model card. Fiche is more common in project and European-deliverable terminology.
+
+Your D three point four version goes further than a typical descriptive model card. It explicitly connects documentation to evidence gates, owners, approvals, and readiness claims.
+
+Understanding this mostly requires evaluation and systems-thinking discipline. It does not require formal training in backpropagation or statistics.
+
+Section two. The central problem a fiche solves.
+
+Consider this statement: We evaluated our You Only Look Once, or YOLO, model and obtained mAP fifty equal to zero point six five two.
+
+That statement is under-specified.
+
+Which weights were evaluated? Which preprocessing was used? Which dataset revision and which split? Which confidence and non-maximum-suppression settings? Which classes were included? And what counted as one evaluated item?
+
+Operationally, the thing whose behaviour you measured is more than a model name. The effective model is the combination of its weights, architecture, preprocessing, label mapping, inference and post-processing configuration, code and dependencies, and runtime environment.
+
+Changing only a confidence threshold can substantially change precision and recall. Changing image resizing can change detections.
+
+In a large language model workflow, changing the prompt, retrieval corpus, chunking, or rules can change results without changing the underlying checkpoint.
+
+Evaluation evidence therefore belongs to an exact, reconstructable configuration, not to a model name. This is the deepest reason model fiches exist.
+
+Pause for a moment and consider what would change if only the confidence threshold changed.
+
+Section three. What a good fiche contains.
+
+Your Annex A gives a comprehensive schema. Conceptually, its fields answer seven questions.
+
+First, what exactly exists?
+
+This calls for artifact and version identifiers, the checkpoint, code, configuration, dependencies, and environment. Ideally, it also includes hashes or other reproducible references.
+
+Second, what is it for?
+
+The fiche should identify inputs, outputs, the intended user, the supported decision, the downstream action, and explicit exclusions.
+
+Third, what was it evaluated on?
+
+This includes the dataset version and provenance, inclusion and exclusion rules, training, validation, and test splits, leakage controls, population size, and the counted unit.
+
+Fourth, how well did it work?
+
+A good answer includes a credible baseline, precise metric definitions, thresholds, results, variability where relevant, and references to raw result artifacts.
+
+Fifth, where does it fail?
+
+The fiche should record failure examples, subgroup or scenario results, robustness tests, distribution shifts, and the safe operating envelope.
+
+Sixth, can it operate as part of a system?
+
+This question covers hardware, latency, throughput, interfaces, integration tests, human review, monitoring, updates, regression, and rollback.
+
+Seventh, what may we claim?
+
+The answer is a supported readiness state, explicit non-claims, evidence restrictions, an owner, and a publication approver.
+
+Two distinctions matter enormously.
+
+The first is model versus system. Evidence for a detector does not establish evidence for the complete alerting application. Evidence for a large language model checkpoint does not establish evidence for a retrieval-augmented generation, or RAG, workflow. Such a workflow can contain retrieval, prompts, rules, tools, and human review.
+
+The second distinction is measured versus not measured. Not evaluated is a valid and often scientifically necessary entry. Inventing a plausible value destroys the fiche’s purpose.
+
+Section four. The manhole detector as a concrete example.
+
+Your document records a bounded two-class detector for open manholes and closed manholes. The evaluated stack includes specific software versions and an image size setting, written as i m g s z, of one thousand two hundred eighty.
+
+The data contain three thousand seven hundred seventy-three images. Four hundred sixteen are reserved for testing. After duplicate-label removal, the test population contains four hundred thirty-one effective annotated instances, plus thirty-four zero-object images.
+
+This example illustrates three important ideas.
+
+Part A. The counted unit matters.
+
+Four hundred sixteen images and four hundred thirty-one object instances are different denominators. Image-level accuracy, object-level recall, and instance-derived average precision cannot be silently interchanged.
+
+A good fiche therefore states both the records evaluated and the entities from which the metric was calculated.
+
+Part B. A metric is meaningless without its definition.
+
+The aggregate results are precision of zero point seven zero three, recall of zero point six four seven, mAP fifty of zero point six five two, and mAP fifty to ninety-five of zero point four one three.
+
+Precision is the number of true positives divided by the number of true positives plus false positives.
+
+Recall is the number of true positives divided by the number of true positives plus false negatives.
+
+M A P means mean average precision. M A P fifty summarizes average precision using detections matched at an intersection over union, or I o U, of at least zero point five zero. M A P fifty to ninety-five averages across increasingly strict localization thresholds.
+
+Mean average precision is not accuracy. Nor does one mean average precision value specify the confidence threshold you should deploy.
+
+The class breakdown also matters. Performance is stronger for open manholes than for closed manholes. An aggregate score alone would hide that difference.
+
+Part C. Evidence supports a bounded claim, not a universal one.
+
+The record supports approximately this claim: This exact detector configuration has reproducible technical evaluation results on this declared test population.
+
+It does not establish performance across other geography, weather, or cameras. It does not establish streaming or target-device latency, safe behaviour in an operational workflow, a reduction in incidents, or production readiness.
+
+That boundary is not bureaucratic pessimism. It is what prevents a valid experiment from becoming an invalid claim.
+
+Section five. Why fiches and readiness are connected.
+
+A model can have excellent held-out results and still be unsuitable for deployment.
+
+Operational readiness additionally requires things such as a defined user, tested interfaces, access controls, human oversight, monitoring, update procedures, and rollback authority.
+
+Your document therefore treats scientific and benchmark readiness on one axis, and operational readiness on another.
+
+The manhole detector remains a research prototype with reproducible technical evidence. The fiche does not turn it into a field-validated safety system.
+
+A useful shorthand is this: A model fiche records evidence. A readiness gate determines what that evidence is sufficient to claim.
+
+The fiche itself does not certify the model, prove legal compliance, or guarantee business value.
+
+It is also version-specific. Materially changing the model, data, prompt, retrieval corpus, rules, or interface can require new evaluation. The changed version does not automatically inherit the previous approval.
+
+Section six. How to write or review a model fiche.
+
+Use the following eight-step procedure.
+
+Step one. Freeze the evaluated artifact. Record enough versions and configuration to reconstruct the run.
+
+Step two. Write one bounded-use sentence. Use this pattern: Given inputs X, component Y produces Z for user U, excluding A and B.
+
+Step three. Define the evaluation population. State its provenance, split, leakage controls, exclusions, sample size, and counted unit.
+
+Step four. Add the simplest credible baseline. Otherwise, you may have measured absolute performance without demonstrating added value over an existing process.
+
+Step five. Define metrics before quoting numbers. Include aggregation, thresholds, the operating point, and references to raw results.
+
+Step six. Record failures and untested conditions. Pay special attention to failures hidden by aggregate metrics.
+
+Step seven. Separate component, integration, and operational evidence. Do not let evidence migrate silently from one layer to another.
+
+Step eight. State the strongest supported claim and its non-claims. Name the evidence owner and approver.
+
+When reviewing somebody else’s fiche, use this test.
+
+Could an independent engineer identify the exact artifact, reproduce or inspect the declared evaluation, and determine precisely which claims the results do and do not support?
+
+If the answer is yes, the document is functioning as a model fiche. If it mainly describes an architecture and showcases impressive numbers, it is closer to a model read-me or marketing sheet.
+
+Recap.
+
+A model fiche is a versioned, evidence-backed record of a bounded model or system. Evaluation evidence belongs to an exact, reconstructable configuration. Metrics require precise definitions, and every result needs a declared population and counted unit.
+
+A fiche separates measured evidence from untested conditions, component evidence from system evidence, and scientific readiness from operational readiness.
+
+The essential mental model is simple: a fiche binds a claim to an artifact, a population, a method, and a boundary. Everything else is an elaboration of that principle.

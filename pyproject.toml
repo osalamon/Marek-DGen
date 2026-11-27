@@ -33,3 +33,4 @@ dev = [
 
 [project.scripts]
 dabuj = "marek_dgen.cli:main"
+narrate = "marek_dgen.narration_cli:main"

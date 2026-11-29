@@ -13,10 +13,23 @@ MANIFEST_NAME = "narration_manifest.json"
 
 
 def initialize_tts(model_name: str, device: str):
-    """Initialize the same TTS class used by the existing dabuj workflow."""
+    """Initialize XTTS using its trusted checkpoint on PyTorch 2.6+."""
+    import torch
     from TTS.api import TTS
 
-    return TTS(model_name).to(device)
+    original_torch_load = torch.load
+
+    def load_trusted_checkpoint(*args, **kwargs):
+        # Only use this for the trusted Coqui checkpoint: pickle deserialization
+        # can execute arbitrary code when weights_only is disabled.
+        kwargs["weights_only"] = False
+        return original_torch_load(*args, **kwargs)
+
+    torch.load = load_trusted_checkpoint
+    try:
+        return TTS(model_name).to(device)
+    finally:
+        torch.load = original_torch_load
 
 
 def resolve_device(requested: str) -> str:

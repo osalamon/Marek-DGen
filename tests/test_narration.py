@@ -1,6 +1,8 @@
 """Lightweight narration tests; no model or audio synthesis is used."""
 
 import json
+import sys
+import types
 import wave
 from pathlib import Path
 from unittest.mock import Mock
@@ -9,7 +11,35 @@ import pytest
 from click.testing import CliRunner
 
 from marek_dgen.narration import chunk_text, concatenate_wavs, normalize_text
-from marek_dgen.narration_cli import main
+from marek_dgen.narration_cli import XTTS_MODEL, initialize_tts, main
+
+
+def test_initialize_tts_loads_trusted_checkpoint_and_restores_torch_load(monkeypatch):
+    fake_torch = types.ModuleType("torch")
+    original_load = Mock(return_value="checkpoint")
+    fake_torch.load = original_load
+
+    model = Mock()
+    model.to.return_value = model
+
+    def create_tts(model_name):
+        assert model_name == XTTS_MODEL
+        fake_torch.load("model.pth", weights_only=True)
+        return model
+
+    fake_tts_api = types.ModuleType("TTS.api")
+    fake_tts_api.TTS = create_tts
+    fake_tts = types.ModuleType("TTS")
+    fake_tts.api = fake_tts_api
+
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+    monkeypatch.setitem(sys.modules, "TTS", fake_tts)
+    monkeypatch.setitem(sys.modules, "TTS.api", fake_tts_api)
+
+    assert initialize_tts(XTTS_MODEL, "cpu") is model
+    original_load.assert_called_once_with("model.pth", weights_only=False)
+    model.to.assert_called_once_with("cpu")
+    assert fake_torch.load is original_load
 
 
 def test_normalization_and_empty_chunks():

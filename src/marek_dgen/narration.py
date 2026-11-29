@@ -63,13 +63,16 @@ def concatenate_wavs(paths: list[Path], output_path: Path) -> Path:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(paths[0]), "rb") as first:
         params = first.getparams()
+        # nframes is chunk-specific; every other parameter defines compatibility.
+        required_format = params[:3] + params[4:]
         first_frames = first.readframes(first.getnframes())
     with wave.open(str(output_path), "wb") as output:
         output.setparams(params)
         output.writeframes(first_frames)
         for path in paths[1:]:
             with wave.open(str(path), "rb") as chunk:
-                if chunk.getparams()[:4] != params[:4]:
+                chunk_params = chunk.getparams()
+                if chunk_params[:3] + chunk_params[4:] != required_format:
                     raise ValueError("Narration chunks have incompatible WAV formats.")
                 output.writeframes(chunk.readframes(chunk.getnframes()))
     return output_path

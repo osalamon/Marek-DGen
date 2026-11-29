@@ -73,10 +73,10 @@ def _make_wav(path: Path, frames: bytes):
 def test_wav_order_has_no_added_frames(tmp_path):
     first, second, output = (tmp_path / name for name in ("1.wav", "2.wav", "out.wav"))
     _make_wav(first, b"\x01\x00")
-    _make_wav(second, b"\x02\x00")
+    _make_wav(second, b"\x02\x00\x03\x00")
     concatenate_wavs([first, second], output)
     with wave.open(str(output), "rb") as wav:
-        assert wav.readframes(wav.getnframes()) == b"\x01\x00\x02\x00"
+        assert wav.readframes(wav.getnframes()) == b"\x01\x00\x02\x00\x03\x00"
 
 
 def test_cli_rejects_missing_voice_and_empty_text(tmp_path):
